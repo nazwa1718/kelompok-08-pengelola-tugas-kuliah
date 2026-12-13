@@ -3,11 +3,7 @@ class SubjectModel {
   final String name;
   final String lecturer;
 
-  SubjectModel({
-    this.id,
-    required this.name,
-    required this.lecturer,
-  });
+  SubjectModel({this.id, required this.name, required this.lecturer});
 
   factory SubjectModel.fromMap(Map<String, dynamic> map) {
     return SubjectModel(
@@ -18,10 +14,6 @@ class SubjectModel {
   }
 
   Map<String, dynamic> toMap() {
-    return {
-      if (id != null) 'id': id,
-      'name': name,
-      'lecturer': lecturer,
-    };
+    return {if (id != null) 'id': id, 'name': name, 'lecturer': lecturer};
   }
 }

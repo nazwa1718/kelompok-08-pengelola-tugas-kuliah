@@ -9,7 +9,7 @@ class TaskViewModel extends ChangeNotifier {
   final TaskRepository _repository;
 
   TaskViewModel({TaskRepository? repository})
-      : _repository = repository ?? TaskRepository();
+    : _repository = repository ?? TaskRepository();
 
   List<TaskModel> _tasks = [];
   bool _isLoading = false;
@@ -30,12 +30,10 @@ class TaskViewModel extends ChangeNotifier {
   List<TaskModel> get allTasks => List.unmodifiable(_tasks);
 
   /// Belum ada tugas sama sekali.
-  bool get isEmpty =>
-      !_isLoading && _errorMessage == null && _tasks.isEmpty;
+  bool get isEmpty => !_isLoading && _errorMessage == null && _tasks.isEmpty;
 
   /// Ada tugas, tetapi hasil pencarian/filter kosong.
-  bool get isFilteredEmpty =>
-      !_isLoading && _tasks.isNotEmpty && tasks.isEmpty;
+  bool get isFilteredEmpty => !_isLoading && _tasks.isNotEmpty && tasks.isEmpty;
 
   // ---------- Aturan overdue ----------
   /// Terlambat = belum selesai DAN tanggal deadline sudah lewat
@@ -57,32 +55,36 @@ class TaskViewModel extends ChangeNotifier {
   List<TaskModel> get tasks {
     final query = _searchQuery.trim().toLowerCase();
 
-    final result = _tasks.where((task) {
-      if (_selectedSubjectId != null && task.subjectId != _selectedSubjectId) {
-        return false;
-      }
+    final result =
+        _tasks.where((task) {
+          if (_selectedSubjectId != null &&
+              task.subjectId != _selectedSubjectId) {
+            return false;
+          }
 
-      switch (_filter) {
-        case TaskFilter.all:
-          break;
-        case TaskFilter.active:
-          if (task.isCompleted) return false;
-          break;
-        case TaskFilter.completed:
-          if (!task.isCompleted) return false;
-          break;
-        case TaskFilter.overdue:
-          if (!isOverdue(task)) return false;
-          break;
-      }
+          switch (_filter) {
+            case TaskFilter.all:
+              break;
+            case TaskFilter.active:
+              if (task.isCompleted) return false;
+              break;
+            case TaskFilter.completed:
+              if (!task.isCompleted) return false;
+              break;
+            case TaskFilter.overdue:
+              if (!isOverdue(task)) return false;
+              break;
+          }
 
-      if (query.isNotEmpty) {
-        final inTitle = task.title.toLowerCase().contains(query);
-        final inDesc = (task.description ?? '').toLowerCase().contains(query);
-        if (!inTitle && !inDesc) return false;
-      }
-      return true;
-    }).toList();
+          if (query.isNotEmpty) {
+            final inTitle = task.title.toLowerCase().contains(query);
+            final inDesc = (task.description ?? '').toLowerCase().contains(
+              query,
+            );
+            if (!inTitle && !inDesc) return false;
+          }
+          return true;
+        }).toList();
 
     result.sort((a, b) => a.deadline.compareTo(b.deadline));
     return result;
@@ -121,8 +123,9 @@ class TaskViewModel extends ChangeNotifier {
 
   /// Tugas aktif dengan deadline terdekat (untuk Dashboard).
   List<TaskModel> upcomingTasks({int limit = 5}) {
-    final list = _tasks.where((t) => !t.isCompleted).toList()
-      ..sort((a, b) => a.deadline.compareTo(b.deadline));
+    final list =
+        _tasks.where((t) => !t.isCompleted).toList()
+          ..sort((a, b) => a.deadline.compareTo(b.deadline));
     return list.take(limit).toList();
   }
 

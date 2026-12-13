@@ -7,7 +7,7 @@ class SubjectViewModel extends ChangeNotifier {
   final SubjectRepository _repository;
 
   SubjectViewModel({SubjectRepository? repository})
-      : _repository = repository ?? SubjectRepository();
+    : _repository = repository ?? SubjectRepository();
 
   List<SubjectModel> _subjects = [];
   bool _isLoading = false;
@@ -20,8 +20,7 @@ class SubjectViewModel extends ChangeNotifier {
   int get totalSubjects => _subjects.length;
 
   /// Belum ada data mata kuliah sama sekali.
-  bool get isEmpty =>
-      !_isLoading && _errorMessage == null && _subjects.isEmpty;
+  bool get isEmpty => !_isLoading && _errorMessage == null && _subjects.isEmpty;
 
   SubjectModel? getById(int? id) {
     if (id == null) return null;
@@ -105,8 +104,10 @@ class SubjectViewModel extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> _run(Future<void> Function() action,
-      {bool isDelete = false}) async {
+  Future<bool> _run(
+    Future<void> Function() action, {
+    bool isDelete = false,
+  }) async {
     _errorMessage = null;
     try {
       await action();

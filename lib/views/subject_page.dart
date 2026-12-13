@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/subject.dart';
-import '../repositories/subject_repository.dart';
+import '../viewmodels/subject_viewmodel.dart';
 
 class SubjectPage extends StatefulWidget {
   const SubjectPage({super.key});
@@ -11,8 +13,6 @@ class SubjectPage extends StatefulWidget {
 }
 
 class _SubjectPageState extends State<SubjectPage> {
-  final SubjectRepository _repository = SubjectRepository();
-
   List<SubjectModel> _subjects = [];
   bool _isLoading = true;
 
@@ -24,40 +24,34 @@ class _SubjectPageState extends State<SubjectPage> {
     _loadSubjects();
   }
 
-  // Mengambil data mata kuliah dari SQLite
+  // Mengambil data mata kuliah melalui Provider
   Future<void> _loadSubjects() async {
-    try {
-      final data = await _repository.getSubjects();
+    final viewModel = context.read<SubjectViewModel>();
 
-      if (!mounted) return;
+    await viewModel.loadSubjects();
 
-      setState(() {
-        _subjects = data;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
+    if (!mounted) return;
 
-      setState(() {
-        _isLoading = false;
-      });
+    setState(() {
+      _subjects = viewModel.subjects;
+      _isLoading = false;
+    });
 
-      _showMessage('Gagal mengambil data mata kuliah.');
+    if (viewModel.errorMessage != null) {
+      _showMessage(viewModel.errorMessage!);
     }
   }
 
   // Menampilkan pesan
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Form tambah dan edit mata kuliah
   void _showSubjectForm({SubjectModel? subject}) {
-    final nameController = TextEditingController(
-      text: subject?.name ?? '',
-    );
+    final nameController = TextEditingController(text: subject?.name ?? '');
 
     final lecturerController = TextEditingController(
       text: subject?.lecturer ?? '',
@@ -69,9 +63,7 @@ class _SubjectPageState extends State<SubjectPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(
-            isEditing ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah',
-          ),
+          title: Text(isEditing ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah'),
           content: SizedBox(
             width: 400,
             child: Column(
@@ -117,43 +109,39 @@ class _SubjectPageState extends State<SubjectPage> {
                 final name = nameController.text.trim();
                 final lecturer = lecturerController.text.trim();
 
-                if (name.isEmpty || lecturer.isEmpty) {
-                  _showMessage('Nama mata kuliah dan dosen wajib diisi.');
+                final viewModel = context.read<SubjectViewModel>();
+
+                final newSubject = SubjectModel(
+                  id: subject?.id,
+                  name: name,
+                  lecturer: lecturer,
+                );
+
+                final success =
+                    isEditing
+                        ? await viewModel.updateSubject(newSubject)
+                        : await viewModel.addSubject(newSubject);
+
+                if (!mounted || !dialogContext.mounted) return;
+
+                if (!success) {
+                  _showMessage(
+                    viewModel.errorMessage ?? 'Gagal menyimpan mata kuliah.',
+                  );
                   return;
                 }
 
-                try {
-                  if (isEditing) {
-                    await _repository.updateSubject(
-                      SubjectModel(
-                        id: subject.id,
-                        name: name,
-                        lecturer: lecturer,
-                      ),
-                    );
-                  } else {
-                    await _repository.insertSubject(
-                      SubjectModel(
-                        name: name,
-                        lecturer: lecturer,
-                      ),
-                    );
-                  }
+                Navigator.pop(dialogContext);
 
-                 if (!mounted || !dialogContext.mounted) return;
-                 
-                 Navigator.pop(dialogContext);
+                await _loadSubjects();
 
-                  await _loadSubjects();
+                if (!mounted) return;
 
-                  _showMessage(
-                    isEditing
-                        ? 'Mata kuliah berhasil diperbarui.'
-                        : 'Mata kuliah berhasil ditambahkan.',
-                  );
-                } catch (e) {
-                  _showMessage('Gagal menyimpan mata kuliah.');
-                }
+                _showMessage(
+                  isEditing
+                      ? 'Mata kuliah berhasil diperbarui.'
+                      : 'Mata kuliah berhasil ditambahkan.',
+                );
               },
               child: Text(isEditing ? 'Simpan Perubahan' : 'Simpan'),
             ),
@@ -173,9 +161,7 @@ class _SubjectPageState extends State<SubjectPage> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Hapus Mata Kuliah?'),
-          content: Text(
-            'Apakah kamu yakin ingin menghapus ${subject.name}?',
-          ),
+          content: Text('Apakah kamu yakin ingin menghapus ${subject.name}?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -196,16 +182,26 @@ class _SubjectPageState extends State<SubjectPage> {
 
     if (confirm != true) return;
 
-    try {
-      await _repository.deleteSubject(subject.id!);
-      await _loadSubjects();
+    // Memastikan halaman masih aktif sebelum menggunakan context
+    if (!mounted) return;
 
-      _showMessage('Mata kuliah berhasil dihapus.');
-    } catch (e) {
+    final viewModel = context.read<SubjectViewModel>();
+    final success = await viewModel.deleteSubject(subject.id!);
+
+    if (!mounted) return;
+
+    if (!success) {
       _showMessage(
-        'Mata kuliah tidak dapat dihapus karena masih memiliki tugas.',
+        viewModel.errorMessage ?? 'Mata kuliah tidak dapat dihapus.',
       );
+      return;
     }
+
+    setState(() {
+      _subjects = viewModel.subjects;
+    });
+
+    _showMessage('Mata kuliah berhasil dihapus.');
   }
 
   @override
@@ -244,9 +240,7 @@ class _SubjectPageState extends State<SubjectPage> {
                         const SizedBox(height: 5),
                         Text(
                           'Kelola mata kuliah dan dosen pengampu.',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                          ),
+                          style: TextStyle(color: Colors.grey.shade600),
                         ),
                       ],
                     ),
@@ -300,9 +294,7 @@ class _SubjectPageState extends State<SubjectPage> {
                         ),
                         Text(
                           'Total Mata Kuliah',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                          ),
+                          style: TextStyle(color: Colors.grey.shade600),
                         ),
                       ],
                     ),
@@ -314,49 +306,46 @@ class _SubjectPageState extends State<SubjectPage> {
 
               // DAFTAR MATA KULIAH
               Expanded(
-                child: _isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: primaryColor,
-                        ),
-                      )
-                    : _subjects.isEmpty
+                child:
+                    _isLoading
+                        ? const Center(
+                          child: CircularProgressIndicator(color: primaryColor),
+                        )
+                        : _subjects.isEmpty
                         ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.menu_book_outlined,
-                                  size: 65,
-                                  color: Colors.grey.shade400,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.menu_book_outlined,
+                                size: 65,
+                                color: Colors.grey.shade400,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Belum Ada Mata Kuliah',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  'Belum Ada Mata Kuliah',
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  'Tekan tombol Tambah untuk memasukkan data.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.grey.shade600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: _subjects.length,
-                            itemBuilder: (context, index) {
-                              final subject = _subjects[index];
-
-                              return _buildSubjectCard(subject);
-                            },
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                'Tekan tombol Tambah untuk memasukkan data.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.grey.shade600),
+                              ),
+                            ],
                           ),
+                        )
+                        : ListView.builder(
+                          itemCount: _subjects.length,
+                          itemBuilder: (context, index) {
+                            final subject = _subjects[index];
+
+                            return _buildSubjectCard(subject);
+                          },
+                        ),
               ),
             ],
           ),
@@ -389,7 +378,6 @@ class _SubjectPageState extends State<SubjectPage> {
             ),
           ),
           const SizedBox(width: 15),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,15 +392,11 @@ class _SubjectPageState extends State<SubjectPage> {
                 const SizedBox(height: 6),
                 Text(
                   subject.lecturer,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                 ),
               ],
             ),
           ),
-
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'edit') {
@@ -421,28 +405,29 @@ class _SubjectPageState extends State<SubjectPage> {
                 _deleteSubject(subject);
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: 'edit',
-                child: Row(
-                  children: [
-                    Icon(Icons.edit_outlined),
-                    SizedBox(width: 10),
-                    Text('Edit'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete_outline, color: Colors.red),
-                    SizedBox(width: 10),
-                    Text('Hapus'),
-                  ],
-                ),
-              ),
-            ],
+            itemBuilder:
+                (context) => const [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined),
+                        SizedBox(width: 10),
+                        Text('Edit'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline, color: Colors.red),
+                        SizedBox(width: 10),
+                        Text('Hapus'),
+                      ],
+                    ),
+                  ),
+                ],
           ),
         ],
       ),

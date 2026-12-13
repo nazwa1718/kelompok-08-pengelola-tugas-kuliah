@@ -35,15 +35,13 @@ void main() async {
   debugPrint('Database berhasil dibuka!');
   debugPrint('Daftar tabel: $tables');
 
-    runApp(
+  runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
           create: (_) => SubjectViewModel()..loadSubjects(),
         ),
-        ChangeNotifierProvider(
-          create: (_) => TaskViewModel()..loadTasks(),
-        ),
+        ChangeNotifierProvider(create: (_) => TaskViewModel()..loadTasks()),
       ],
       child: const MyApp(),
     ),
