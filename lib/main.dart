@@ -7,6 +7,9 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'database/database_helper.dart';
 import 'views/dashboard_page.dart';
+import 'package:provider/provider.dart';
+import 'viewmodels/subject_viewmodel.dart';
+import 'viewmodels/task_viewmodel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +35,19 @@ void main() async {
   debugPrint('Database berhasil dibuka!');
   debugPrint('Daftar tabel: $tables');
 
-  runApp(const MyApp());
+    runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => SubjectViewModel()..loadSubjects(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => TaskViewModel()..loadTasks(),
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
