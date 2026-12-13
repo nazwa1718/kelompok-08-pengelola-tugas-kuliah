@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,8 +12,12 @@ import 'task_form_page.dart';
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
-  static const Color primaryColor = Color(0xFF8064D8);
-  static const Color backgroundColor = Color(0xFFF8F7FC);
+  // EARTHY MINIMALIST COLOR PALETTE
+  static const Color primaryColor = Color(0xFF315C4C);
+  static const Color backgroundColor = Color(0xFFF5F2EA);
+  static const Color darkColor = Color(0xFF24352E);
+  static const Color accentColor = Color(0xFFD58B5B);
+  static const Color softGreen = Color(0xFFE5EDE6);
 
   @override
   Widget build(BuildContext context) {
@@ -23,77 +28,87 @@ class DashboardPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: backgroundColor,
-
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: backgroundColor,
         elevation: 0,
-        title: const Text(
-          'StudyTask',
-          style: TextStyle(
-            color: Color(0xFF29243A),
-            fontWeight: FontWeight.bold,
-          ),
+        scrolledUnderElevation: 0,
+        title: const Row(
+          children: [
+            Icon(Icons.auto_stories_rounded, color: primaryColor),
+            SizedBox(width: 10),
+            Text(
+              'StudyTask',
+              style: TextStyle(
+                color: darkColor,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(
-            onPressed: () {
-              taskVM.loadTasks();
-              subjectVM.loadSubjects();
+            onPressed: () async {
+              await Future.wait([
+                taskVM.loadTasks(),
+                subjectVM.loadSubjects(),
+              ]);
             },
-            icon: const Icon(Icons.refresh, color: primaryColor),
+            icon: const Icon(Icons.refresh_rounded, color: primaryColor),
             tooltip: 'Muat ulang',
           ),
           const SizedBox(width: 10),
         ],
       ),
-
       body: SafeArea(
         child: RefreshIndicator(
+          color: primaryColor,
           onRefresh: () async {
-            await Future.wait([taskVM.loadTasks(), subjectVM.loadSubjects()]);
+            await Future.wait([
+              taskVM.loadTasks(),
+              subjectVM.loadSubjects(),
+            ]);
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 25),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'Halo, Mahasiswa! 👋',
                   style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF29243A),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: darkColor,
                   ),
                 ),
-
-                const SizedBox(height: 5),
-
+                const SizedBox(height: 6),
                 Text(
-                  'Yuk, selesaikan tugasmu hari ini.',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  'Satu langkah kecil, satu tugas terselesaikan.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: darkColor.withOpacity(0.65),
+                  ),
                 ),
-
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
 
                 _welcomeCard(),
 
-                const SizedBox(height: 25),
+                const SizedBox(height: 28),
 
-                const Text(
+                _sectionTitle(
                   'Ringkasan Tugas',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF29243A),
-                  ),
+                  'Pantau progres belajarmu',
                 ),
 
                 const SizedBox(height: 15),
 
                 if (taskVM.isLoading)
                   const Center(
-                    child: CircularProgressIndicator(color: primaryColor),
+                    child: CircularProgressIndicator(
+                      color: primaryColor,
+                    ),
                   )
                 else if (taskVM.errorMessage != null)
                   _errorCard(taskVM.errorMessage!)
@@ -106,6 +121,7 @@ class DashboardPage extends StatelessWidget {
                           taskVM.totalCount,
                           Icons.assignment_outlined,
                           primaryColor,
+                          softGreen,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -113,23 +129,23 @@ class DashboardPage extends StatelessWidget {
                         child: _buildStatCard(
                           'Belum Selesai',
                           taskVM.activeCount,
-                          Icons.pending_actions,
-                          Colors.orange,
+                          Icons.pending_actions_rounded,
+                          accentColor,
+                          const Color(0xFFF8EBDD),
                         ),
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 12),
-
                   Row(
                     children: [
                       Expanded(
                         child: _buildStatCard(
                           'Selesai',
                           taskVM.completedCount,
-                          Icons.check_circle_outline,
-                          Colors.green,
+                          Icons.check_circle_outline_rounded,
+                          const Color(0xFF668B65),
+                          const Color(0xFFE8F0E5),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -138,22 +154,19 @@ class DashboardPage extends StatelessWidget {
                           'Terlambat',
                           taskVM.overdueCount,
                           Icons.warning_amber_rounded,
-                          Colors.red,
+                          const Color(0xFFC45D4D),
+                          const Color(0xFFF8E8E3),
                         ),
                       ),
                     ],
                   ),
                 ],
 
-                const SizedBox(height: 25),
+                const SizedBox(height: 28),
 
-                const Text(
+                _sectionTitle(
                   'Menu Utama',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF29243A),
-                  ),
+                  'Akses pengelolaan kuliah',
                 ),
 
                 const SizedBox(height: 15),
@@ -165,7 +178,7 @@ class DashboardPage extends StatelessWidget {
                         context,
                         title: 'Mata Kuliah',
                         subtitle: '${subjectVM.totalSubjects} mata kuliah',
-                        icon: Icons.menu_book_outlined,
+                        icon: Icons.menu_book_rounded,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -182,11 +195,13 @@ class DashboardPage extends StatelessWidget {
                         context,
                         title: 'Daftar Tugas',
                         subtitle: '${taskVM.totalCount} tugas',
-                        icon: Icons.assignment_outlined,
+                        icon: Icons.assignment_rounded,
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const TaskPage()),
+                            MaterialPageRoute(
+                              builder: (_) => const TaskPage(),
+                            ),
                           );
                         },
                       ),
@@ -194,7 +209,7 @@ class DashboardPage extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 25),
+                const SizedBox(height: 28),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -202,21 +217,26 @@ class DashboardPage extends StatelessWidget {
                     const Text(
                       'Tugas Terdekat',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF29243A),
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: darkColor,
                       ),
                     ),
                     TextButton(
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const TaskPage()),
+                          MaterialPageRoute(
+                            builder: (_) => const TaskPage(),
+                          ),
                         );
                       },
                       child: const Text(
-                        'Lihat Semua',
-                        style: TextStyle(color: primaryColor),
+                        'Lihat Semua →',
+                        style: TextStyle(
+                          color: primaryColor,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -225,7 +245,9 @@ class DashboardPage extends StatelessWidget {
                 const SizedBox(height: 10),
 
                 if (taskVM.isLoading)
-                  const Center(child: CircularProgressIndicator())
+                  const Center(
+                    child: CircularProgressIndicator(),
+                  )
                 else if (upcoming.isEmpty)
                   _emptyTasks()
                 else
@@ -243,32 +265,49 @@ class DashboardPage extends StatelessWidget {
                           ),
                         );
                       },
-                      onDelete: () => _showDeleteMessage(context),
+                      onDelete: () {
+                        _deleteTask(
+                          context,
+                          task.id!,
+                          task.title,
+                        );
+                      },
                       onToggle: () {
-                        context.read<TaskViewModel>().toggleCompleted(task);
+                        context
+                            .read<TaskViewModel>()
+                            .toggleCompleted(task);
                       },
                     );
                   }),
 
-                const SizedBox(height: 25),
+                const SizedBox(height: 22),
 
                 SizedBox(
                   width: double.infinity,
-                  height: 50,
+                  height: 54,
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const TaskFormPage()),
+                        MaterialPageRoute(
+                          builder: (_) => const TaskFormPage(),
+                        ),
                       );
                     },
-                    icon: const Icon(Icons.add),
-                    label: const Text('Tambah Tugas Baru'),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text(
+                      'Tambah Tugas Baru',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryColor,
                       foregroundColor: Colors.white,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(15),
                       ),
                     ),
                   ),
@@ -281,63 +320,241 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
+  // DELETE TASK DARI DASHBOARD
+  Future<void> _deleteTask(
+    BuildContext context,
+    int taskId,
+    String taskTitle,
+  ) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: backgroundColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text(
+            'Hapus Tugas?',
+            style: TextStyle(
+              color: darkColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: Text(
+            'Apakah kamu yakin ingin menghapus tugas "$taskTitle"?',
+            style: const TextStyle(
+              color: darkColor,
+              fontSize: 14,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text(
+                'Batal',
+                style: TextStyle(
+                  color: darkColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFC45D4D),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm != true || !context.mounted) return;
+
+    final taskVM = context.read<TaskViewModel>();
+
+    final success = await taskVM.deleteTask(taskId);
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Tugas "$taskTitle" berhasil dihapus.'
+              : taskVM.errorMessage ?? 'Gagal menghapus tugas.',
+        ),
+        backgroundColor: success
+            ? primaryColor
+            : const Color(0xFFC45D4D),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title, String subtitle) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: darkColor,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 12,
+            color: darkColor.withOpacity(0.6),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _welcomeCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(23),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF8064D8), Color(0xFFA58AEF)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF315C4C),
+            Color(0xFF527965),
+          ],
         ),
         borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: primaryColor.withOpacity(0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'StudyTask',
+            'YOUR STUDY SPACE',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
+              color: Color(0xFFDCE8DD),
+              fontSize: 10,
+              letterSpacing: 2,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          SizedBox(height: 8),
+          SizedBox(height: 13),
           Text(
-            'Atur tugas kuliahmu dengan lebih mudah '
-            'dan tetap produktif setiap hari.',
-            style: TextStyle(color: Colors.white, fontSize: 13, height: 1.5),
+            'Belajar Lebih\nTerorganisir.',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 27,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          SizedBox(height: 18),
+          SizedBox(height: 12),
           Text(
-            'Semangat Belajar!',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            'Atur jadwal, kelola tugas, dan capai target\nkuliahmu satu per satu.',
+            style: TextStyle(
+              color: Color(0xFFE8EFE9),
+              fontSize: 12,
+              height: 1.6,
+            ),
+          ),
+          SizedBox(height: 19),
+          Row(
+            children: [
+              Icon(
+                Icons.spa_rounded,
+                color: Color(0xFFE8C49F),
+                size: 17,
+              ),
+              SizedBox(width: 7),
+              Text(
+                'Pelan-pelan, yang penting selesai.',
+                style: TextStyle(
+                  color: Color(0xFFF0D7B9),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStatCard(String title, int value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String title,
+    int value,
+    IconData icon,
+    Color color,
+    Color softColor,
+  ) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFECE8DE),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 25),
-          const SizedBox(height: 13),
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: softColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              icon,
+              color: color,
+              size: 21,
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
             '$value',
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeight.w800,
+              color: darkColor,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             title,
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+            style: TextStyle(
+              fontSize: 11,
+              color: darkColor.withOpacity(0.65),
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -351,27 +568,54 @@ class DashboardPage extends StatelessWidget {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: primaryColor, size: 29),
-            const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: const Color(0xFFECE8DE),
             ),
-          ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: softGreen,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  icon,
+                  color: primaryColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(height: 15),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  color: darkColor,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: darkColor.withOpacity(0.6),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -384,24 +628,34 @@ class DashboardPage extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFECE8DE),
+        ),
       ),
       child: Column(
         children: [
           Icon(
-            Icons.event_note_outlined,
-            size: 55,
-            color: Colors.grey.shade400,
+            Icons.event_note_rounded,
+            size: 48,
+            color: primaryColor.withOpacity(0.55),
           ),
           const SizedBox(height: 12),
           const Text(
             'Belum Ada Tugas',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              color: darkColor,
+            ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Text(
             'Tugas yang kamu tambahkan akan muncul di sini.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            style: TextStyle(
+              color: darkColor.withOpacity(0.6),
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -411,20 +665,15 @@ class DashboardPage extends StatelessWidget {
   Widget _errorCard(String message) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFF8E8E3),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Text(message),
-    );
-  }
-
-  void _showDeleteMessage(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Untuk menghapus tugas, gunakan menu pada halaman Daftar Tugas.',
+      child: Text(
+        message,
+        style: const TextStyle(
+          color: Color(0xFFC45D4D),
         ),
       ),
     );

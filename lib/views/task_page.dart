@@ -5,6 +5,7 @@ import '../models/task.dart';
 import '../viewmodels/task_viewmodel.dart';
 import '../viewmodels/subject_viewmodel.dart';
 import '../widgets/task_card.dart';
+import '../theme/app_colors.dart';
 import 'task_form_page.dart';
 
 class TaskPage extends StatefulWidget {
@@ -15,9 +16,6 @@ class TaskPage extends StatefulWidget {
 }
 
 class _TaskPageState extends State<TaskPage> {
-  static const Color primaryColor = Color.fromARGB(255, 32, 14, 90);
-  static const Color backgroundColor = Color(0xFFF8F7FC);
-
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -47,25 +45,21 @@ class _TaskPageState extends State<TaskPage> {
   Future<void> _deleteTask(TaskModel task) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: const Text('Hapus Tugas?'),
-            content: Text('Apakah kamu yakin ingin menghapus "${task.title}"?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Batal'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Hapus'),
-              ),
-            ],
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Tugas?'),
+        content: Text('Apakah kamu yakin ingin menghapus "${task.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
           ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
     );
 
     if (confirm != true || !mounted) return;
@@ -83,7 +77,7 @@ class _TaskPageState extends State<TaskPage> {
     );
   }
 
-  void _toggleTask(TaskModel task) async {
+  Future<void> _toggleTask(TaskModel task) async {
     final success = await context.read<TaskViewModel>().toggleCompleted(task);
 
     if (!mounted) return;
@@ -93,8 +87,8 @@ class _TaskPageState extends State<TaskPage> {
         content: Text(
           success
               ? task.isCompleted
-                  ? 'Tugas ditandai belum selesai.'
-                  : 'Tugas berhasil diselesaikan.'
+                    ? 'Tugas ditandai belum selesai.'
+                    : 'Tugas berhasil diselesaikan.'
               : 'Gagal mengubah status tugas.',
         ),
       ),
@@ -110,65 +104,102 @@ class _TaskPageState extends State<TaskPage> {
     final subjects = subjectVM.subjects;
 
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
-          'Daftar Tugas',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF29243A),
-        elevation: 0,
+        title: const Text('Daftar Tugas'),
+        backgroundColor: AppColors.background,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: primaryColor,
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Tugas'),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text(
+          'Tambah Tugas',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(21),
+                    ),
+                    child: const Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Stay on Track!',
+                                style: TextStyle(
+                                  color: Color(0xFFE5C49F),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'Selesaikan satu\ntugas demi satu.',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 21,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.edit_calendar_rounded,
+                          color: Color(0xFFE8C49F),
+                          size: 52,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 19),
+
                   const Text(
-                    'Kelola Tugas Kuliah',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    'Cari Tugas',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Pantau dan atur semua tugas kuliahmu.',
-                    style: TextStyle(color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 9),
 
                   TextField(
                     controller: _searchController,
                     onChanged: taskVM.setSearchQuery,
                     decoration: InputDecoration(
                       hintText: 'Cari nama tugas...',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: IconButton(
                         onPressed: () {
                           _searchController.clear();
                           taskVM.setSearchQuery('');
                         },
-                        icon: const Icon(Icons.close),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                        borderSide: BorderSide.none,
+                        icon: const Icon(Icons.close_rounded),
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 15),
 
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -182,17 +213,13 @@ class _TaskPageState extends State<TaskPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 13),
 
                   DropdownButtonFormField<int?>(
                     initialValue: taskVM.selectedSubjectId,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Filter Mata Kuliah',
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
+                      prefixIcon: Icon(Icons.menu_book_rounded),
                     ),
                     items: [
                       const DropdownMenuItem<int?>(
@@ -213,46 +240,47 @@ class _TaskPageState extends State<TaskPage> {
             ),
 
             Expanded(
-              child:
-                  taskVM.isLoading
-                      ? const Center(
-                        child: CircularProgressIndicator(color: primaryColor),
-                      )
-                      : taskVM.errorMessage != null
-                      ? _errorView(taskVM.errorMessage!)
-                      : taskVM.isEmpty
-                      ? _emptyView(
-                        'Belum Ada Tugas',
-                        'Tambahkan tugas kuliah pertamamu.',
-                      )
-                      : tasks.isEmpty
-                      ? _emptyView(
-                        'Tugas Tidak Ditemukan',
-                        'Coba ubah pencarian atau filter.',
-                      )
-                      : RefreshIndicator(
-                        onRefresh: taskVM.loadTasks,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                          itemCount: tasks.length,
-                          itemBuilder: (context, index) {
-                            final task = tasks[index];
-
-                            final subject =
-                                subjects
-                                    .where((s) => s.id == task.subjectId)
-                                    .firstOrNull;
-
-                            return TaskCard(
-                              task: task,
-                              subjectName: subject?.name ?? 'Mata Kuliah',
-                              onEdit: () => _openForm(task: task),
-                              onDelete: () => _deleteTask(task),
-                              onToggle: () => _toggleTask(task),
-                            );
-                          },
-                        ),
+              child: taskVM.isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
                       ),
+                    )
+                  : taskVM.errorMessage != null
+                  ? _errorView(taskVM.errorMessage!)
+                  : taskVM.isEmpty
+                  ? _emptyView(
+                      'Belum Ada Tugas',
+                      'Tambahkan tugas kuliah pertamamu.',
+                    )
+                  : tasks.isEmpty
+                  ? _emptyView(
+                      'Tugas Tidak Ditemukan',
+                      'Coba ubah pencarian atau filter.',
+                    )
+                  : RefreshIndicator(
+                      color: AppColors.primary,
+                      onRefresh: taskVM.loadTasks,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                        itemCount: tasks.length,
+                        itemBuilder: (context, index) {
+                          final task = tasks[index];
+
+                          final subject = subjects
+                              .where((s) => s.id == task.subjectId)
+                              .firstOrNull;
+
+                          return TaskCard(
+                            task: task,
+                            subjectName: subject?.name ?? 'Mata Kuliah',
+                            onEdit: () => _openForm(task: task),
+                            onDelete: () => _deleteTask(task),
+                            onToggle: () => _toggleTask(task),
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         ),
@@ -268,7 +296,17 @@ class _TaskPageState extends State<TaskPage> {
       child: ChoiceChip(
         label: Text(label),
         selected: selected,
-        selectedColor: const Color(0xFFE8E0FF),
+        showCheckmark: false,
+        selectedColor: AppColors.primary,
+        backgroundColor: AppColors.surface,
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.border,
+        ),
+        labelStyle: TextStyle(
+          color: selected ? Colors.white : AppColors.textSecondary,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
         onSelected: (_) => vm.setFilter(filter),
       ),
     );
@@ -279,21 +317,35 @@ class _TaskPageState extends State<TaskPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.assignment_outlined,
-            size: 65,
-            color: Colors.grey.shade400,
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: const BoxDecoration(
+              color: AppColors.softGreen,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.assignment_outlined,
+              size: 43,
+              color: AppColors.primary,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 15),
           Text(
             title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+            ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Text(
             description,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade600),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -305,9 +357,17 @@ class _TaskPageState extends State<TaskPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.error_outline, size: 55, color: Colors.red),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 55,
+            color: AppColors.danger,
+          ),
           const SizedBox(height: 10),
-          const Text('Gagal memuat tugas'),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
           TextButton(
             onPressed: () => context.read<TaskViewModel>().loadTasks(),
             child: const Text('Coba Lagi'),

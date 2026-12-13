@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/task.dart';
 import '../viewmodels/task_viewmodel.dart';
 import '../viewmodels/subject_viewmodel.dart';
+import '../theme/app_colors.dart';
 
 class TaskFormPage extends StatefulWidget {
   final TaskModel? task;
@@ -16,8 +17,6 @@ class TaskFormPage extends StatefulWidget {
 }
 
 class _TaskFormPageState extends State<TaskFormPage> {
-  static const Color primaryColor = Color(0xFF8064D8);
-
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _titleController;
@@ -57,9 +56,22 @@ class _TaskFormPageState extends State<TaskFormPage> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
       helpText: 'Pilih Deadline Tugas',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.primary,
+              onPrimary: Colors.white,
+              surface: AppColors.surface,
+              onSurface: AppColors.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
-    if (selected != null) {
+    if (selected != null && mounted) {
       setState(() {
         _selectedDeadline = selected;
       });
@@ -76,16 +88,22 @@ class _TaskFormPageState extends State<TaskFormPage> {
       return;
     }
 
+    if (_selectedSubjectId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Silakan pilih mata kuliah.')),
+      );
+      return;
+    }
+
     final taskVM = context.read<TaskViewModel>();
 
     final task = TaskModel(
       id: widget.task?.id,
       subjectId: _selectedSubjectId!,
       title: _titleController.text.trim(),
-      description:
-          _descriptionController.text.trim().isEmpty
-              ? null
-              : _descriptionController.text.trim(),
+      description: _descriptionController.text.trim().isEmpty
+          ? null
+          : _descriptionController.text.trim(),
       deadline: _selectedDeadline!,
       isCompleted: widget.task?.isCompleted ?? false,
     );
@@ -94,8 +112,9 @@ class _TaskFormPageState extends State<TaskFormPage> {
       _isSaving = true;
     });
 
-    final success =
-        isEditing ? await taskVM.updateTask(task) : await taskVM.addTask(task);
+    final success = isEditing
+        ? await taskVM.updateTask(task)
+        : await taskVM.addTask(task);
 
     if (!mounted) return;
 
@@ -130,197 +149,278 @@ class _TaskFormPageState extends State<TaskFormPage> {
     final subjects = subjectVM.subjects;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7FC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(
-          isEditing ? 'Edit Tugas' : 'Tambah Tugas',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF29243A),
-        elevation: 0,
+        title: Text(isEditing ? 'Edit Tugas' : 'Tambah Tugas'),
+        backgroundColor: AppColors.background,
       ),
       body: SafeArea(
-        child:
-            subjectVM.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : subjectVM.errorMessage != null
-                ? Center(child: Text(subjectVM.errorMessage!))
-                : subjects.isEmpty
-                ? _noSubjectView()
-                : SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Informasi Tugas',
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.bold,
-                          ),
+        child: subjectVM.isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              )
+            : subjectVM.errorMessage != null
+            ? Center(child: Text(subjectVM.errorMessage!))
+            : subjects.isEmpty
+            ? _noSubjectView()
+            : SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(22),
                         ),
-
-                        const SizedBox(height: 20),
-
-                        TextFormField(
-                          controller: _titleController,
-                          decoration: _inputDecoration(
-                            'Judul Tugas',
-                            'Masukkan nama tugas',
-                            Icons.assignment_outlined,
-                          ),
-                          validator:
-                              (value) => context
-                                  .read<TaskViewModel>()
-                                  .validateTitle(value),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        DropdownButtonFormField<int>(
-                          initialValue:
-                              subjects.any((s) => s.id == _selectedSubjectId)
-                                  ? _selectedSubjectId
-                                  : null,
-                          decoration: _inputDecoration(
-                            'Mata Kuliah',
-                            'Pilih mata kuliah',
-                            Icons.book_outlined,
-                          ),
-                          items:
-                              subjects.map((subject) {
-                                return DropdownMenuItem<int>(
-                                  value: subject.id,
-                                  child: Text(subject.name),
-                                );
-                              }).toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedSubjectId = value;
-                            });
-                          },
-                          validator:
-                              (value) => context
-                                  .read<TaskViewModel>()
-                                  .validateSubject(value),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        TextFormField(
-                          controller: _descriptionController,
-                          maxLines: 4,
-                          maxLength: 500,
-                          decoration: _inputDecoration(
-                            'Deskripsi',
-                            'Masukkan deskripsi tugas (opsional)',
-                            Icons.description_outlined,
-                          ),
-                          validator:
-                              (value) => context
-                                  .read<TaskViewModel>()
-                                  .validateDescription(value),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        const Text(
-                          'Deadline Tugas',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        InkWell(
-                          onTap: _pickDeadline,
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              border: Border.all(color: Colors.grey.shade400),
-                              borderRadius: BorderRadius.circular(12),
+                        child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.edit_note_rounded,
+                              color: Color(0xFFE8C49F),
+                              size: 32,
                             ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.calendar_month_outlined,
-                                  color: primaryColor,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _selectedDeadline == null
-                                        ? 'Pilih tanggal deadline'
-                                        : DateFormat(
-                                          'dd/MM/yyyy',
-                                        ).format(_selectedDeadline!),
-                                  ),
-                                ),
-                                const Icon(Icons.arrow_drop_down),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        if (_selectedDeadline == null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6, left: 12),
-                            child: Text(
-                              'Deadline harus dipilih.',
+                            SizedBox(height: 12),
+                            Text(
+                              'Rencanakan Tugasmu',
                               style: TextStyle(
-                                color: Colors.red.shade700,
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Catat detail tugas agar tidak ada\npekerjaan kuliah yang terlewat.',
+                              style: TextStyle(
+                                color: Color(0xFFE4EBE3),
                                 fontSize: 12,
+                                height: 1.5,
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 25),
+
+                      const Text(
+                        'Informasi Tugas',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      const Text(
+                        'Lengkapi informasi tugas di bawah ini.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      _fieldLabel('Judul Tugas'),
+
+                      const SizedBox(height: 8),
+
+                      TextFormField(
+                        controller: _titleController,
+                        decoration: const InputDecoration(
+                          hintText: 'Masukkan nama tugas',
+                          prefixIcon: Icon(Icons.assignment_outlined),
+                        ),
+                        validator: (value) =>
+                            context.read<TaskViewModel>().validateTitle(value),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      _fieldLabel('Mata Kuliah'),
+
+                      const SizedBox(height: 8),
+
+                      DropdownButtonFormField<int>(
+                        initialValue:
+                            subjects.any((s) => s.id == _selectedSubjectId)
+                            ? _selectedSubjectId
+                            : null,
+                        decoration: const InputDecoration(
+                          hintText: 'Pilih mata kuliah',
+                          prefixIcon: Icon(Icons.menu_book_rounded),
+                        ),
+                        items: subjects.map((subject) {
+                          return DropdownMenuItem<int>(
+                            value: subject.id,
+                            child: Text(subject.name),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedSubjectId = value;
+                          });
+                        },
+                        validator: (value) => context
+                            .read<TaskViewModel>()
+                            .validateSubject(value),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      _fieldLabel('Deskripsi'),
+
+                      const SizedBox(height: 8),
+
+                      TextFormField(
+                        controller: _descriptionController,
+                        maxLines: 4,
+                        maxLength: 500,
+                        decoration: const InputDecoration(
+                          hintText: 'Tuliskan detail tugas (opsional)',
+                          prefixIcon: Padding(
+                            padding: EdgeInsets.only(bottom: 65),
+                            child: Icon(Icons.notes_rounded),
                           ),
+                          alignLabelWithHint: true,
+                        ),
+                        validator: (value) => context
+                            .read<TaskViewModel>()
+                            .validateDescription(value),
+                      ),
 
-                        const SizedBox(height: 30),
+                      const SizedBox(height: 15),
 
-                        SizedBox(
+                      _fieldLabel('Deadline Tugas'),
+
+                      const SizedBox(height: 8),
+
+                      InkWell(
+                        onTap: _pickDeadline,
+                        borderRadius: BorderRadius.circular(15),
+                        child: Container(
                           width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton.icon(
-                            onPressed:
-                                _isSaving || subjectVM.isLoading
-                                    ? null
-                                    : _saveTask,
-                            icon: const Icon(Icons.save_outlined),
-                            label: Text(
-                              _isSaving
-                                  ? 'Menyimpan...'
-                                  : isEditing
-                                  ? 'Simpan Perubahan'
-                                  : 'Simpan Tugas',
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primaryColor,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          padding: const EdgeInsets.all(17),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            border: Border.all(color: AppColors.border),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppColors.softOrange,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.calendar_month_rounded,
+                                  color: AppColors.accent,
+                                ),
                               ),
+                              const SizedBox(width: 13),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Tanggal Pengumpulan',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _selectedDeadline == null
+                                          ? 'Pilih tanggal deadline'
+                                          : DateFormat(
+                                              'EEEE, dd MMMM yyyy',
+                                              'id_ID',
+                                            ).format(_selectedDeadline!),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 15,
+                                color: AppColors.textSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      if (_selectedDeadline == null)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 7, left: 10),
+                          child: Text(
+                            'Deadline harus dipilih.',
+                            style: TextStyle(
+                              color: AppColors.danger,
+                              fontSize: 11,
                             ),
                           ),
                         ),
-                      ],
-                    ),
+
+                      const SizedBox(height: 30),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 54,
+                        child: ElevatedButton.icon(
+                          onPressed: _isSaving ? null : _saveTask,
+                          icon: _isSaving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.save_rounded),
+                          label: Text(
+                            _isSaving
+                                ? 'Menyimpan...'
+                                : isEditing
+                                ? 'Simpan Perubahan'
+                                : 'Simpan Tugas',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
       ),
     );
   }
 
-  InputDecoration _inputDecoration(String label, String hint, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      prefixIcon: Icon(icon),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+  Widget _fieldLabel(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
     );
   }
 
@@ -331,17 +431,33 @@ class _TaskFormPageState extends State<TaskFormPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.menu_book_outlined, size: 60, color: Colors.grey),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: const BoxDecoration(
+                color: AppColors.softGreen,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.menu_book_rounded,
+                size: 42,
+                color: AppColors.primary,
+              ),
+            ),
             const SizedBox(height: 15),
             const Text(
               'Belum Ada Mata Kuliah',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
             ),
             const SizedBox(height: 8),
             const Text(
               'Tambahkan mata kuliah terlebih dahulu '
               'sebelum membuat tugas.',
               textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
             const SizedBox(height: 15),
             TextButton(

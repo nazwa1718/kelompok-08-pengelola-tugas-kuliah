@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/task.dart';
+import '../theme/app_colors.dart';
 
 class TaskCard extends StatelessWidget {
   final TaskModel task;
@@ -19,8 +20,6 @@ class TaskCard extends StatelessWidget {
     required this.onToggle,
   });
 
-  static const Color primaryColor = Color(0xFF8064D8);
-
   bool get isOverdue {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -36,147 +35,212 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Format tanggal dd/MM/yyyy
-    final date = DateFormat('dd/MM/yyyy').format(task.deadline);
+    final date = DateFormat('dd MMM yyyy', 'id_ID').format(task.deadline);
 
-    final statusColor =
-        task.isCompleted
-            ? Colors.green
-            : isOverdue
-            ? Colors.red
-            : Colors.orange;
+    final statusColor = task.isCompleted
+        ? AppColors.success
+        : isOverdue
+        ? AppColors.danger
+        : AppColors.accent;
 
-    final statusText =
-        task.isCompleted
-            ? 'Selesai'
-            : isOverdue
-            ? 'Terlambat'
-            : 'Belum Selesai';
+    final statusBackground = task.isCompleted
+        ? AppColors.softGreen
+        : isOverdue
+        ? AppColors.softRed
+        : AppColors.softOrange;
+
+    final statusText = task.isCompleted
+        ? 'Selesai'
+        : isOverdue
+        ? 'Terlambat'
+        : 'Belum Selesai';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  task.title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Container(
+              width: 5,
+              decoration: BoxDecoration(
+                color: statusColor,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(19),
+                  bottomLeft: Radius.circular(19),
                 ),
               ),
-              PopupMenuButton<String>(
-                onSelected: (value) {
-                  if (value == 'edit') onEdit();
-                  if (value == 'delete') onDelete();
-                },
-                itemBuilder:
-                    (context) => const [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit_outlined),
-                            SizedBox(width: 8),
-                            Text('Edit'),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(15, 14, 12, 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            task.title,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        PopupMenuButton<String>(
+                          icon: const Icon(
+                            Icons.more_horiz_rounded,
+                            color: AppColors.textSecondary,
+                          ),
+                          onSelected: (value) {
+                            if (value == 'edit') onEdit();
+                            if (value == 'delete') onDelete();
+                          },
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.edit_outlined),
+                                  SizedBox(width: 8),
+                                  Text('Edit'),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.delete_outline,
+                                    color: AppColors.danger,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text('Hapus'),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            Icon(Icons.delete_outline, color: Colors.red),
-                            SizedBox(width: 8),
-                            Text('Hapus'),
-                          ],
+                      ],
+                    ),
+
+                    const SizedBox(height: 3),
+
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.menu_book_rounded,
+                          size: 14,
+                          color: AppColors.primary,
                         ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            subjectName,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    if (task.description != null &&
+                        task.description!.isNotEmpty) ...[
+                      const SizedBox(height: 11),
+                      Text(
+                        task.description!,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
+
+                    const SizedBox(height: 13),
+
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_rounded,
+                          size: 16,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Deadline: $date',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBackground,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Text(
+                            statusText,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+
+                        const Spacer(),
+
+                        TextButton.icon(
+                          onPressed: onToggle,
+                          icon: Icon(
+                            task.isCompleted
+                                ? Icons.undo_rounded
+                                : Icons.check_circle_outline_rounded,
+                            size: 17,
+                          ),
+                          label: Text(
+                            task.isCompleted ? 'Batalkan' : 'Selesaikan',
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            textStyle: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
-
-          const SizedBox(height: 5),
-
-          Text(
-            subjectName,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-          ),
-
-          if (task.description != null && task.description!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              task.description!,
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
             ),
           ],
-
-          const SizedBox(height: 15),
-
-          Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                size: 18,
-                color: primaryColor,
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  'Deadline: $date',
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 13),
-
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  statusText,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-
-              const Spacer(),
-
-              TextButton.icon(
-                onPressed: onToggle,
-                icon: Icon(
-                  task.isCompleted ? Icons.undo : Icons.check_circle_outline,
-                  size: 18,
-                ),
-                label: Text(task.isCompleted ? 'Batalkan' : 'Selesaikan'),
-                style: TextButton.styleFrom(foregroundColor: primaryColor),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
